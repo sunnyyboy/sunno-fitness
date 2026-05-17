@@ -1,0 +1,702 @@
+<?php
+/*
+Plugin Name: ESP32 Data Endpoint
+Description: Custom REST API endpoint for ESP32 devices to send data securely with coach notifications and manual client assignment.
+Version: 1.4
+Author: Your Name
+*/
+
+if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
+
+// 🔹 Create table on plugin activation
+register_activation_hook( __FILE__, 'esp32_create_table' );
+function esp32_create_table() {
+    global $wpdb;
+    $table = $wpdb->prefix . 'esp32_data';
+    $charset_collate = $wpdb->get_charset_collate();
+
+    $sql = "CREATE TABLE $table (
+        id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+        device_id VARCHAR(100) NOT NULL,
+        thigh FLOAT NOT NULL,
+        suprailiac FLOAT NOT NULL,
+        triceps FLOAT NOT NULL,
+        bodyfat_percent FLOAT NOT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        user_id BIGINT(20) UNSIGNED DEFAULT NULL,
+        measured_by BIGINT(20) UNSIGNED DEFAULT NULL,
+        status ENUM('pending', 'assigned', 'rejected') DEFAULT 'pending',
+        assigned_at DATETIME DEFAULT NULL,
+        PRIMARY KEY (id),
+        KEY device_id (device_id),
+        KEY user_id (user_id),
+        KEY measured_by (measured_by),
+        KEY status (status),
+        KEY created_at (created_at)
+    ) $charset_collate;";
+
+    require_once( ABSPATH . 'wp-admin/includes/upgrade.php' );
+    dbDelta( $sql );
+}
+
+// 🔑 Define your secret key (change this to something unique!)
+define('ESP32_API_KEY', 'MY_SUPER_SECRET_KEY');
+
+// NEW: Simple function to check coach access
+function esp32_check_coach_access() {
+    if (!is_user_logged_in()) return false;
+    
+    $user = wp_get_current_user();
+    
+    // Allow administrators
+    if (in_array('administrator', $user->roles)) return true;
+    
+    // Allow coach role users
+    if (in_array('coach', $user->roles)) return true;
+    
+    // Fallback to original capability check
+    return current_user_can('coach_role');
+}
+
+// 🔹 Register REST API route
+add_action( 'rest_api_init', function () {
+    register_rest_route( 'esp32/v1', '/data', array(
+        'methods'  => 'POST',
+        'callback' => 'esp32_insert_data',
+        'permission_callback' => function( $request ) {
+            $key = $request->get_header('x-api-key');
+            return $key === ESP32_API_KEY;
+        }
+    ));
+    
+    // Get client data for coaches
+    register_rest_route( 'esp32/v1', '/client-data/(?P<client_id>\d+)', array(
+        'methods'  => 'GET',
+        'callback' => 'esp32_get_client_data',
+        'permission_callback' => function( $request ) {
+            return esp32_check_coach_access();
+        }
+    ));
+    
+    // NEW: Assign measurement to client
+    register_rest_route( 'esp32/v1', '/assign-measurement', array(
+        'methods'  => 'POST',
+        'callback' => 'esp32_assign_measurement',
+        'permission_callback' => function( $request ) {
+            return esp32_check_coach_access();
+        }
+    ));
+    
+    // NEW: Get pending measurements for coach
+    register_rest_route( 'esp32/v1', '/pending-measurements', array(
+        'methods'  => 'GET',
+        'callback' => 'esp32_get_pending_measurements',
+        'permission_callback' => function( $request ) {
+            return esp32_check_coach_access();
+        }
+    ));
+});
+
+// 🔹 Handle incoming data - MODIFIED for coach assignment
+function esp32_insert_data( WP_REST_Request $request ) {
+    global $wpdb;
+    $table = $wpdb->prefix . 'esp32_data';
+
+    $device_id = sanitize_text_field( $request->get_param('device_id') );
+    $thigh = floatval( $request->get_param('thigh') );
+    $suprailiac = floatval( $request->get_param('suprailiac') );
+    $triceps = floatval( $request->get_param('triceps') );
+    $bodyfat_percent = floatval( $request->get_param('bodyfat_percent') );
+    
+    // NEW: Store without user_id initially, marked as pending
+    $result = $wpdb->insert($table, array(
+        'device_id' => $device_id,
+        'thigh' => $thigh,
+        'suprailiac' => $suprailiac,
+        'triceps' => $triceps,
+        'bodyfat_percent' => $bodyfat_percent,
+        'user_id' => NULL, // Will be assigned later by coach
+        'status' => 'pending',
+        'created_at' => current_time('mysql')
+    ));
+
+    if ($result) {
+        $insert_id = $wpdb->insert_id;
+        
+        // NEW: Trigger notification for all coaches about pending measurement
+        $coaches = get_users(array('role' => 'coach'));
+        foreach ($coaches as $coach) {
+            $notification_data = array(
+                'measurement_id' => $insert_id,
+                'bodyfat_percent' => $bodyfat_percent,
+                'thigh' => $thigh,
+                'suprailiac' => $suprailiac,
+                'triceps' => $triceps,
+                'device_id' => $device_id
+            );
+            
+            // Use the central notification system
+            if (function_exists('cn_add_notification')) {
+                cn_add_notification(
+                    $coach->ID, // Coach receives the notification
+                    'ESP32 Data Endpoint',
+                    'pending_measurement',
+                    'New Body Fat Measurement Available',
+                    "A new body fat measurement ({$bodyfat_percent}%) is pending assignment.",
+                    $notification_data,
+                    'medium'
+                );
+            }
+        }
+
+        return array(
+            'status' => 'success',
+            'insert_id' => $insert_id,
+            'device_id' => $device_id,
+            'thigh' => $thigh,
+            'suprailiac' => $suprailiac,
+            'triceps' => $triceps,
+            'bodyfat_percent' => $bodyfat_percent,
+            'message' => 'Measurement stored successfully. Awaiting coach assignment.'
+        );
+    } else {
+        return new WP_Error('db_error', 'Failed to insert data', array('status' => 500));
+    }
+}
+
+// NEW: Assign measurement to client
+function esp32_assign_measurement( WP_REST_Request $request ) {
+    global $wpdb;
+    $table = $wpdb->prefix . 'esp32_data';
+    
+    $measurement_id = intval( $request->get_param('measurement_id') );
+    $client_id = intval( $request->get_param('client_id') );
+    $coach_id = get_current_user_id();
+    
+    // Verify coach-client relationship
+    if (!verify_coach_client_relationship($coach_id, $client_id)) {
+        return new WP_Error('unauthorized', 'You are not authorized to assign measurements to this client', array('status' => 403));
+    }
+    
+    // Update the measurement
+    $result = $wpdb->update(
+        $table,
+        array(
+            'user_id' => $client_id,
+            'measured_by' => $coach_id,
+            'status' => 'assigned',
+            'assigned_at' => current_time('mysql')
+        ),
+        array('id' => $measurement_id, 'status' => 'pending'),
+        array('%d', '%d', '%s', '%s'),
+        array('%d', '%s')
+    );
+    
+    if ($result) {
+        // Get the measurement data
+        $measurement = $wpdb->get_row($wpdb->prepare("SELECT * FROM $table WHERE id = %d", $measurement_id));
+        
+        // Send notification to client
+        if (function_exists('cn_add_notification')) {
+            $client_data = array(
+                'measurement_id' => $measurement_id,
+                'bodyfat_percent' => $measurement->bodyfat_percent,
+                'thigh' => $measurement->thigh,
+                'suprailiac' => $measurement->suprailiac,
+                'triceps' => $measurement->triceps,
+                'assigned_by' => $coach_id
+            );
+            
+            cn_add_notification(
+                $client_id,
+                'ESP32 Data Endpoint',
+                'measurement_assigned',
+                'New Body Fat Measurement',
+                "Your coach has assigned you a new body fat measurement of {$measurement->bodyfat_percent}%.",
+                $client_data,
+                'medium'
+            );
+        }
+        
+        return array(
+            'success' => true,
+            'message' => 'Measurement successfully assigned to client',
+            'measurement_id' => $measurement_id,
+            'client_id' => $client_id
+        );
+    } else {
+        return new WP_Error('update_failed', 'Failed to assign measurement', array('status' => 500));
+    }
+}
+
+// NEW: Get pending measurements for coach
+function esp32_get_pending_measurements( WP_REST_Request $request ) {
+    global $wpdb;
+    $table = $wpdb->prefix . 'esp32_data';
+    
+    $coach_id = get_current_user_id();
+    $limit = intval( $request->get_param('limit') ) ?: 50;
+    $offset = intval( $request->get_param('offset') ) ?: 0;
+    
+    // Get coach's clients
+    $clients = array();
+    if (function_exists('cn_get_coach_clients')) {
+        $clients = cn_get_coach_clients($coach_id);
+    }
+    
+    // Get pending measurements
+    $measurements = $wpdb->get_results($wpdb->prepare("
+        SELECT * FROM $table 
+        WHERE status = 'pending'
+        ORDER BY created_at DESC
+        LIMIT %d OFFSET %d
+    ", $limit, $offset));
+    
+    return array(
+        'pending_measurements' => $measurements,
+        'available_clients' => $clients,
+        'total_pending' => count($measurements)
+    );
+}
+
+// Get client data for coaches
+function esp32_get_client_data( WP_REST_Request $request ) {
+    global $wpdb;
+    $table = $wpdb->prefix . 'esp32_data';
+    
+    $client_id = intval( $request->get_param('client_id') );
+    $days = intval( $request->get_param('days') ) ?: 30;
+    
+    // Verify coach-client relationship
+    $coach_id = get_current_user_id();
+    if (!verify_coach_client_relationship($coach_id, $client_id)) {
+        return new WP_Error('unauthorized', 'You are not authorized to view this client data', array('status' => 403));
+    }
+    
+    $data = $wpdb->get_results($wpdb->prepare("
+        SELECT * FROM $table 
+        WHERE user_id = %d 
+        AND status = 'assigned'
+        AND created_at >= DATE_SUB(NOW(), INTERVAL %d DAY)
+        ORDER BY created_at DESC
+    ", $client_id, $days));
+    
+    return array(
+        'client_id' => $client_id,
+        'data_points' => count($data),
+        'readings' => $data
+    );
+}
+
+// Helper function to verify coach-client relationship
+function verify_coach_client_relationship($coach_id, $client_id) {
+    global $wpdb;
+    
+    // Check coach-client relationship table if it exists
+    $relationship_table = $wpdb->prefix . 'coach_client_relationships';
+    $table_exists = $wpdb->get_var("SHOW TABLES LIKE '$relationship_table'") == $relationship_table;
+    
+    if ($table_exists) {
+        $relationship = $wpdb->get_var($wpdb->prepare("
+            SELECT COUNT(*) FROM $relationship_table 
+            WHERE coach_id = %d AND client_id = %d AND status = 'active'
+        ", $coach_id, $client_id));
+        
+        if ($relationship) return true;
+    }
+    
+    // Fallback to user meta
+    $assigned_coach = get_user_meta($client_id, 'assigned_coach', true);
+    return $assigned_coach == $coach_id;
+}
+
+// NEW: Shortcode for coach to assign measurements
+function esp32_coach_assign_shortcode($atts) {
+    if (!is_user_logged_in() || !esp32_check_coach_access()) {
+        return '<p>You must be logged in as a coach to assign measurements.</p>';
+    }
+    
+    $coach_id = get_current_user_id();
+    $atts = shortcode_atts(array(
+        'limit' => 20
+    ), $atts);
+    
+    ob_start();
+    ?>
+    <div id="esp32-coach-assign" class="esp32-coach-assign">
+        <h3>Assign Body Fat Measurements to Clients</h3>
+        
+        <div class="esp32-assign-container">
+            <div class="pending-measurements-section">
+                <h4>Pending Measurements</h4>
+                <div id="pending-measurements-list" class="pending-measurements-list">
+                    <div class="loading">Loading pending measurements...</div>
+                </div>
+            </div>
+            
+            <div class="client-selection-section" style="display: none;">
+                <h4>Assign to Client</h4>
+                <div id="client-selection" class="client-selection">
+                    <select id="assign-client-select" class="assign-client-select">
+                        <option value="">Select a client...</option>
+                    </select>
+                    <input type="hidden" id="current-measurement-id" value="">
+                    <button id="confirm-assign-btn" class="button button-primary">Assign Measurement</button>
+                    <button id="cancel-assign-btn" class="button">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <style>
+    .esp32-coach-assign {
+        max-width: 800px;
+        margin: 20px 0;
+    }
+    .esp32-assign-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+    .pending-measurements-list {
+        max-height: 500px;
+        overflow-y: auto;
+    }
+    .measurement-card {
+        background: white;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        padding: 15px;
+        margin-bottom: 10px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .measurement-card.pending {
+        border-left: 4px solid #ffb900;
+    }
+    .measurement-card .measurement-data {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+    .measurement-card .measurement-value {
+        font-weight: bold;
+        color: #2c3e50;
+    }
+    .measurement-card .measurement-meta {
+        font-size: 12px;
+        color: #666;
+    }
+    .assign-btn {
+        background: #0073aa;
+        color: white;
+        border: none;
+        padding: 8px 15px;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+    .assign-btn:hover {
+        background: #005a87;
+    }
+    .client-selection {
+        background: #f9f9f9;
+        padding: 15px;
+        border-radius: 8px;
+    }
+    .assign-client-select {
+        width: 100%;
+        padding: 8px;
+        margin-bottom: 10px;
+    }
+    </style>
+    
+    <script>
+    jQuery(document).ready(function($) {
+        let currentMeasurementId = '';
+        
+        // Load pending measurements
+        function loadPendingMeasurements() {
+            $.ajax({
+                url: '<?php echo rest_url('esp32/v1/pending-measurements'); ?>',
+                method: 'GET',
+                beforeSend: function(xhr) {
+                    xhr.setRequestHeader('X-WP-Nonce', '<?php echo wp_create_nonce('wp_rest'); ?>');
+                },
+                success: function(response) {
+                    displayPendingMeasurements(response);
+                },
+                error: function() {
+                    $('#pending-measurements-list').html('<div class="error">Failed to load measurements</div>');
+                }
+            });
+        }
+        
+        // Display pending measurements
+        function displayPendingMeasurements(data) {
+            const container = $('#pending-measurements-list');
+            
+            if (!data.pending_measurements || data.pending_measurements.length === 0) {
+                container.html('<div class="no-measurements">No pending measurements</div>');
+                return;
+            }
+            
+            let html = '';
+            data.pending_measurements.forEach(measurement => {
+                html += `
+                    <div class="measurement-card pending" data-measurement-id="${measurement.id}">
+                        <div class="measurement-data">
+                            <div>
+                                <strong>Body Fat:</strong>
+                                <span class="measurement-value">${measurement.bodyfat_percent}%</span>
+                            </div>
+                            <div>
+                                <strong>Date:</strong>
+                                <span>${new Date(measurement.created_at).toLocaleDateString()}</span>
+                            </div>
+                            <div>
+                                <strong>Thigh:</strong>
+                                <span>${measurement.thigh}mm</span>
+                            </div>
+                            <div>
+                                <strong>Suprailiac:</strong>
+                                <span>${measurement.suprailiac}mm</span>
+                            </div>
+                            <div>
+                                <strong>Triceps:</strong>
+                                <span>${measurement.triceps}mm</span>
+                            </div>
+                            <div>
+                                <strong>Device:</strong>
+                                <span>${measurement.device_id}</span>
+                            </div>
+                        </div>
+                        <div class="measurement-meta">
+                            Measured: ${new Date(measurement.created_at).toLocaleString()}
+                        </div>
+                        <button class="assign-btn" onclick="openClientSelection(${measurement.id}, ${JSON.stringify(data.available_clients).replace(/"/g, '&quot;')})">
+                            Assign to Client
+                        </button>
+                    </div>
+                `;
+            });
+            
+            container.html(html);
+        }
+        
+        // Open client selection
+        window.openClientSelection = function(measurementId, clients) {
+            currentMeasurementId = measurementId;
+            $('#current-measurement-id').val(measurementId);
+            
+            // Populate client dropdown
+            const select = $('#assign-client-select');
+            select.empty();
+            select.append('<option value="">Select a client...</option>');
+            
+            clients.forEach(client => {
+                select.append(`<option value="${client.ID}">${client.display_name} (${client.user_email})</option>`);
+            });
+            
+            $('.client-selection-section').show();
+        };
+        
+        // Confirm assignment
+        $('#confirm-assign-btn').on('click', function() {
+            const clientId = $('#assign-client-select').val();
+            const measurementId = $('#current-measurement-id').val();
+            
+            if (!clientId) {
+                alert('Please select a client');
+                return;
+            }
+            
+            $.ajax({
+                url: '<?php echo rest_url('esp32/v1/assign-measurement'); ?>',
+                method: 'POST',
+                data: {
+                    measurement_id: measurementId,
+                    client_id: clientId
+                },
+                beforeSend: function(xhr) {
+                    xhr.setRequestHeader('X-WP-Nonce', '<?php echo wp_create_nonce('wp_rest'); ?>');
+                },
+                success: function(response) {
+                    alert('Measurement assigned successfully!');
+                    $('.client-selection-section').hide();
+                    loadPendingMeasurements();
+                },
+                error: function() {
+                    alert('Failed to assign measurement');
+                }
+            });
+        });
+        
+        // Cancel assignment
+        $('#cancel-assign-btn').on('click', function() {
+            $('.client-selection-section').hide();
+            currentMeasurementId = '';
+        });
+        
+        // Initial load
+        loadPendingMeasurements();
+    });
+    </script>
+    <?php
+    return ob_get_clean();
+}
+add_shortcode('esp32_coach_assign', 'esp32_coach_assign_shortcode');
+
+// Client data shortcode (existing, unchanged)
+function esp32_client_data_shortcode($atts) {
+    if (!is_user_logged_in()) {
+        return '<p>Please log in to view your device data.</p>';
+    }
+    
+    $user_id = get_current_user_id();
+    $atts = shortcode_atts(array(
+        'days' => 30,
+        'show_chart' => 'yes'
+    ), $atts);
+    
+    global $wpdb;
+    $table = $wpdb->prefix . 'esp32_data';
+    
+    $data = $wpdb->get_results($wpdb->prepare("
+        SELECT * FROM $table 
+        WHERE user_id = %d 
+        AND status = 'assigned'
+        AND created_at >= DATE_SUB(NOW(), INTERVAL %d DAY)
+        ORDER BY created_at ASC
+    ", $user_id, $atts['days']));
+    
+    ob_start();
+    ?>
+    <div class="esp32-client-data">
+        <h3>Your Body Composition Data</h3>
+        
+        <?php if ($data): ?>
+            <div class="esp32-stats-overview">
+                <div class="esp32-stat-card">
+                    <h4>Latest Body Fat</h4>
+                    <div class="esp32-stat-value"><?php echo number_format(end($data)->bodyfat_percent, 1); ?>%</div>
+                </div>
+                <div class="esp32-stat-card">
+                    <h4>Data Points</h4>
+                    <div class="esp32-stat-value"><?php echo count($data); ?></div>
+                </div>
+                <div class="esp32-stat-card">
+                    <h4>First Reading</h4>
+                    <div class="esp32-stat-value"><?php echo date('M j', strtotime($data[0]->created_at)); ?></div>
+                </div>
+            </div>
+            
+            <?php if ($atts['show_chart'] === 'yes'): ?>
+            <div class="esp32-chart-container">
+                <canvas id="esp32-bodyfat-chart" width="400" height="200"></canvas>
+            </div>
+            <script>
+            jQuery(document).ready(function($) {
+                const ctx = document.getElementById('esp32-bodyfat-chart');
+                if (ctx) {
+                    new Chart(ctx.getContext('2d'), {
+                        type: 'line',
+                        data: {
+                            labels: [<?php echo implode(',', array_map(function($d) { return "'" . date('M j', strtotime($d->created_at)) . "'"; }, $data)); ?>],
+                            datasets: [{
+                                label: 'Body Fat %',
+                                data: [<?php echo implode(',', array_map(function($d) { return $d->bodyfat_percent; }, $data)); ?>],
+                                borderColor: '#3498db',
+                                backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                                tension: 0.4,
+                                fill: true
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                title: {
+                                    display: true,
+                                    text: 'Body Fat Percentage Trend'
+                                }
+                            }
+                        }
+                    });
+                }
+            });
+            </script>
+            <?php endif; ?>
+            
+            <div class="esp32-data-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Body Fat %</th>
+                            <th>Thigh (mm)</th>
+                            <th>Suprailiac (mm)</th>
+                            <th>Triceps (mm)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach (array_slice($data, -10) as $reading): ?>
+                        <tr>
+                            <td><?php echo date('M j, Y', strtotime($reading->created_at)); ?></td>
+                            <td><strong><?php echo number_format($reading->bodyfat_percent, 1); ?>%</strong></td>
+                            <td><?php echo number_format($reading->thigh, 1); ?></td>
+                            <td><?php echo number_format($reading->suprailiac, 1); ?></td>
+                            <td><?php echo number_format($reading->triceps, 1); ?></td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php else: ?>
+            <p>No device data available yet. Your coach will assign measurements to you.</p>
+        <?php endif; ?>
+    </div>
+    <style>
+    .esp32-stats-overview {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 15px;
+        margin: 20px 0;
+    }
+    .esp32-stat-card {
+        background: white;
+        padding: 15px;
+        border-radius: 8px;
+        text-align: center;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .esp32-stat-value {
+        font-size: 24px;
+        font-weight: bold;
+        color: #2c3e50;
+    }
+    .esp32-chart-container {
+        margin: 20px 0;
+        height: 300px;
+    }
+    .esp32-data-table {
+        overflow-x: auto;
+    }
+    .esp32-data-table table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    .esp32-data-table th,
+    .esp32-data-table td {
+        padding: 8px 12px;
+        border: 1px solid #ddd;
+        text-align: center;
+    }
+    .esp32-data-table th {
+        background: #f8f9fa;
+    }
+    </style>
+    <?php
+    return ob_get_clean();
+}
+add_shortcode('esp32_client_data', 'esp32_client_data_shortcode');
+?>

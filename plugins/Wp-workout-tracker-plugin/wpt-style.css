@@ -1,0 +1,126 @@
+.wpt-container {
+  max-width: 700px;
+  margin: auto;
+  font-family: Arial, sans-serif;
+}
+
+/* Program Cards (always clickable) */
+.wpt-program-card {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  padding: 15px;
+  margin-bottom: 12px;
+  transition: 0.3s;
+  cursor: pointer;
+}
+.wpt-program-card:hover { 
+  transform: scale(1.02); 
+  background: #f0f8ff;
+}
+.wpt-program-card h4 { margin: 0; }
+.wpt-program-card small { color: #666; }
+
+/* Exercise Cards Base Style */
+.wpt-exercise-card {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  padding: 15px;
+  margin-bottom: 12px;
+}
+.wpt-exercise-card h4 { margin: 0; }
+.wpt-exercise-card small { color: #666; }
+
+.wpt-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Muscle Group Cards - NON-CLICKABLE */
+.wpt-mg-card, .pv-mg-card {
+  width: 100%;
+  text-align: left;
+  padding: 15px;
+  background: #f9f9f9;
+  border: 2px solid #0073aa;
+  border-radius: 8px;
+  cursor: default !important; /* Changed from pointer to default */
+  transition: 0.3s;
+  pointer-events: none !important; /* Prevent any clicking */
+}
+.wpt-mg-card:hover, .pv-mg-card:hover {
+  background: #f9f9f9 !important; /* Remove hover effect */
+  color: inherit !important; /* Keep original text color */
+  transform: none !important; /* Remove scale effect */
+}
+
+/* Clickable exercise cards (when post_id is NOT NULL) */
+.wpt-clickable-exercise {
+  cursor: pointer;
+  border-left: 4px solid #0073aa;
+  background: #f8fdff;
+  transition: all 0.3s ease;
+}
+
+.wpt-clickable-exercise:hover {
+  background: #e6f7ff;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,115,170,0.15);
+}
+
+.wpt-clickable-exercise:hover b {
+  color: #0073aa;
+}
+
+.wpt-exercise-link {
+  font-size: 12px;
+  color: #0073aa;
+  margin-top: 8px;
+  font-style: italic;
+}
+
+/* Non-clickable exercise cards (when post_id is NULL) */
+.wpt-non-clickable-exercise {
+  cursor: default;
+  border-left: 4px solid #e0e0e0;
+  background: #fafafa;
+}
+
+.wpt-non-clickable-exercise:hover {
+  /* No hover effects for non-clickable cards */
+  transform: none;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+}
+
+.wpt-non-clickable-exercise b {
+  color: #666;
+}
+
+button {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  background: #0073aa;
+  color: white;
+  margin-top: 5px;
+}
+button:hover { background: #005f8d; }
+
+/* Action buttons for programs and exercises */
+.wpt-program-actions, .wpt-exercise-actions {
+  margin-top: 10px;
+  text-align: right;
+}
+
+.wpt-delete-program, .wpt-delete-exercise {
+  background: #dc3545;
+  font-size: 12px;
+  padding: 4px 8px;
+}
+
+.wpt-delete-program:hover, .wpt-delete-exercise:hover {
+  background: #c82333;
+}

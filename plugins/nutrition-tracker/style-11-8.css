@@ -1,0 +1,679 @@
+/* Nutrition Tracker Styles - Version 2.6 */
+.nt-container {
+    background: #000000;
+    color: #ffffff;
+    padding: 20px;
+    border-radius: 8px;
+    margin: 20px 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen-Sans, Ubuntu, Cantarell, sans-serif;
+}
+
+.nt-container h2 {
+    color: #ffffff;
+    border-bottom: 2px solid #333;
+    padding-bottom: 10px;
+    margin-top: 30px;
+}
+
+.nt-container h2:first-child {
+    margin-top: 0;
+}
+
+.nt-container h3 {
+    color: #ffffff;
+    margin: 20px 0 10px 0;
+}
+
+/* Date Selector */
+.nt-date-selector {
+    background: #1a1a1a;
+    padding: 15px;
+    border-radius: 6px;
+    margin-bottom: 20px;
+    border: 1px solid #333;
+}
+
+.nt-date-selector label {
+    font-weight: bold;
+    margin-right: 10px;
+    color: #ffffff;
+}
+
+.nt-date-selector input[type="date"] {
+    background: #2d2d2d;
+    color: #ffffff;
+    border: 1px solid #444;
+    padding: 8px 12px;
+    border-radius: 4px;
+    margin-right: 15px;
+}
+
+.nt-date-navigation {
+    display: inline-block;
+    margin-left: 20px;
+}
+
+.nt-date-navigation .button {
+    margin: 0 5px;
+}
+
+/* Calories Intake Section */
+.nt-calories-intake-section {
+    background: #1a1a1a;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    border: 1px solid #333;
+}
+
+.nt-calories-display {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.nt-calories-main {
+    display: flex;
+    gap: 30px;
+    flex: 1;
+}
+
+.nt-calories-consumed,
+.nt-calories-target,
+.nt-calories-remaining {
+    text-align: center;
+}
+
+.nt-calories-number {
+    display: block;
+    font-size: 2em;
+    font-weight: bold;
+    color: #ffffff;
+}
+
+.nt-calories-label {
+    display: block;
+    font-size: 0.9em;
+    color: #cccccc;
+    margin-top: 5px;
+}
+
+.nt-calories-progress {
+    flex: 0 0 200px;
+}
+
+.nt-calories-progress-bar {
+    background: #333;
+    height: 20px;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 8px;
+}
+
+.nt-calories-progress-fill {
+    background: linear-gradient(90deg, #4CAF50, #45a049);
+    height: 100%;
+    transition: width 0.3s ease;
+}
+
+.nt-calories-percentage {
+    text-align: center;
+    font-weight: bold;
+    color: #ffffff;
+}
+
+/* Progress Bars */
+.nt-progress-container {
+    background: #1a1a1a;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    border: 1px solid #333;
+}
+
+.nt-progress-item {
+    margin-bottom: 15px;
+}
+
+.nt-progress-item:last-child {
+    margin-bottom: 0;
+}
+
+.nt-progress-label {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 5px;
+    font-size: 0.9em;
+}
+
+.nt-progress-bar {
+    background: #333;
+    height: 12px;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.nt-progress-fill {
+    height: 100%;
+    transition: width 0.3s ease;
+}
+
+.nt-progress-fill[data-macro="protein"] {
+    background: linear-gradient(90deg, #2196F3, #1976D2);
+}
+
+.nt-progress-fill[data-macro="carbs"] {
+    background: linear-gradient(90deg, #FF9800, #F57C00);
+}
+
+.nt-progress-fill[data-macro="fat"] {
+    background: linear-gradient(90deg, #9C27B0, #7B1FA2);
+}
+
+.nt-progress-fill[data-macro="calories"] {
+    background: linear-gradient(90deg, #4CAF50, #45a049);
+}
+
+/* Tables */
+.nt-table-container {
+    background: #1a1a1a;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #333;
+    margin-bottom: 20px;
+}
+
+.nt-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #000000;
+}
+
+.nt-table th {
+    background: #2d2d2d;
+    color: #ffffff;
+    padding: 12px 8px;
+    text-align: left;
+    font-weight: 600;
+    border-bottom: 2px solid #333;
+}
+
+.nt-table td {
+    padding: 10px 8px;
+    border-bottom: 1px solid #333;
+    background: #000000;
+    color: #ffffff;
+}
+
+.nt-table input {
+    background: #2d2d2d;
+    color: #ffffff;
+    border: 1px solid #444;
+    padding: 6px 8px;
+    border-radius: 4px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.nt-table input:focus {
+    border-color: #4CAF50;
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.2);
+}
+
+.nt-table input[type="number"] {
+    text-align: right;
+}
+
+/* Meal Input Specific */
+.nt-meal-row td {
+    background: #1a1a1a;
+}
+
+.nt-action-buttons {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+}
+
+.nt-action-buttons .button {
+    padding: 4px 8px;
+    font-size: 12px;
+    margin: 1px;
+}
+
+/* Add Meal Button */
+.nt-add-meal-inline {
+    text-align: center;
+    padding: 15px;
+    background: #2d2d2d;
+    border-top: 1px solid #333;
+}
+
+.nt-add-meal-inline .button-link {
+    color: #4CAF50;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.nt-add-meal-inline .button-link:hover {
+    color: #45a049;
+}
+
+/* Mobile Cards */
+.nt-mobile-view {
+    display: none;
+}
+
+.nt-meals-mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.nt-meal-card {
+    background: #1a1a1a;
+    border: 1px solid #333;
+    border-radius: 8px;
+    padding: 15px;
+    position: relative;
+}
+
+.nt-meal-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.nt-meal-card-title {
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.nt-meal-card-food {
+    font-weight: 500;
+    margin-bottom: 10px;
+    color: #ffffff;
+}
+
+.nt-meal-card-macros {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.nt-macro-item {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.9em;
+}
+
+.nt-macro-value {
+    font-weight: 500;
+    color: #4CAF50;
+}
+
+.nt-meal-card-notes {
+    font-size: 0.85em;
+    color: #cccccc;
+    font-style: italic;
+    border-top: 1px solid #333;
+    padding-top: 8px;
+    margin-top: 8px;
+}
+
+.nt-no-meals {
+    text-align: center;
+    color: #666;
+    padding: 40px 20px;
+    font-style: italic;
+}
+
+/* Mobile Actions */
+.nt-mobile-actions {
+    display: none;
+    text-align: center;
+    margin: 20px 0;
+}
+
+/* Buttons */
+.nt-buttons {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+}
+
+.nt-buttons .button {
+    background: #4CAF50;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background 0.3s ease;
+}
+
+.nt-buttons .button:hover {
+    background: #45a049;
+}
+
+.nt-buttons .button-secondary {
+    background: #666;
+}
+
+.nt-buttons .button-secondary:hover {
+    background: #555;
+}
+
+.nt-buttons .button-danger {
+    background: #f44336;
+}
+
+.nt-buttons .button-danger:hover {
+    background: #da190b;
+}
+
+.nt-buttons .button-small {
+    padding: 6px 12px;
+    font-size: 12px;
+}
+
+/* Today's History Section */
+.nt-todays-history {
+    background: #1a1a1a;
+    padding: 20px;
+    border-radius: 8px;
+    margin-top: 30px;
+    border: 1px solid #333;
+}
+
+.nt-todays-history h3 {
+    color: #4CAF50;
+    margin-bottom: 15px;
+}
+
+.nt-history-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.nt-history-item {
+    background: #2d2d2d;
+    padding: 15px;
+    border-radius: 6px;
+    text-align: center;
+}
+
+.nt-history-value {
+    display: block;
+    font-size: 1.5em;
+    font-weight: bold;
+    color: #4CAF50;
+    margin-bottom: 5px;
+}
+
+.nt-history-label {
+    font-size: 0.9em;
+    color: #cccccc;
+}
+
+/* Coach Interface */
+.nt-coach-container {
+    background: #000000;
+}
+
+.nt-user-selector {
+    background: #1a1a1a;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    border: 1px solid #333;
+}
+
+.nt-user-selector label {
+    font-weight: bold;
+    margin-right: 10px;
+    color: #ffffff;
+}
+
+.nt-user-selector select {
+    background: #2d2d2d;
+    color: #ffffff;
+    border: 1px solid #444;
+    padding: 8px 12px;
+    border-radius: 4px;
+    margin-right: 15px;
+    min-width: 250px;
+}
+
+.nt-target-editor {
+    background: #1a1a1a;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    border: 1px solid #333;
+}
+
+.nt-target-input-group {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.nt-target-input label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: 500;
+    color: #ffffff;
+}
+
+.nt-target-input input {
+    background: #2d2d2d;
+    color: #ffffff;
+    border: 1px solid #444;
+    padding: 8px 12px;
+    border-radius: 4px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.nt-client-history {
+    background: #1a1a1a;
+    padding: 20px;
+    border-radius: 8px;
+    border: 1px solid #333;
+}
+
+/* History Tables */
+.nt-history-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #000000;
+}
+
+.nt-history-table th {
+    background: #2d2d2d;
+    color: #ffffff;
+    padding: 12px 8px;
+    text-align: left;
+    font-weight: 600;
+    border-bottom: 2px solid #333;
+}
+
+.nt-history-table td {
+    padding: 10px 8px;
+    border-bottom: 1px solid #333;
+    background: #000000;
+    color: #ffffff;
+}
+
+/* Charts */
+.nt-history-charts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.nt-chart-container {
+    background: #1a1a1a;
+    padding: 20px;
+    border-radius: 8px;
+    border: 1px solid #333;
+}
+
+.nt-chart-wrapper {
+    background: #000000;
+    padding: 15px;
+    border-radius: 6px;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .nt-container {
+        padding: 15px;
+    }
+    
+    .nt-calories-display {
+        flex-direction: column;
+        text-align: center;
+    }
+    
+    .nt-calories-main {
+        flex-direction: column;
+        gap: 15px;
+    }
+    
+    .nt-calories-progress {
+        flex: none;
+        width: 100%;
+    }
+    
+    .desktop-only {
+        display: none !important;
+    }
+    
+    .nt-mobile-view {
+        display: block;
+    }
+    
+    .nt-mobile-actions {
+        display: block;
+    }
+    
+    .nt-buttons {
+        flex-direction: column;
+    }
+    
+    .nt-buttons .button {
+        width: 100%;
+        text-align: center;
+    }
+    
+    .nt-history-charts {
+        grid-template-columns: 1fr;
+    }
+    
+    .nt-target-input-group {
+        grid-template-columns: 1fr;
+    }
+    
+    .nt-user-selector select {
+        min-width: 200px;
+        margin-bottom: 10px;
+    }
+    
+    .nt-action-buttons {
+        flex-direction: column;
+    }
+}
+
+@media (max-width: 480px) {
+    .nt-container {
+        padding: 10px;
+    }
+    
+    .nt-meal-card-macros {
+        grid-template-columns: 1fr;
+    }
+    
+    .nt-date-navigation {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-left: 0;
+        margin-top: 10px;
+    }
+    
+    .nt-date-navigation .button {
+        margin: 0;
+    }
+    
+    .nt-history-summary {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* WordPress Admin Compatibility */
+#wpcontent .nt-container {
+    margin-left: -20px;
+    margin-right: -20px;
+}
+
+/* Loading States */
+.nt-loading {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.nt-saving {
+    position: relative;
+}
+
+.nt-saving::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 20px;
+    height: 20px;
+    margin: -10px 0 0 -10px;
+    border: 2px solid #f3f3f3;
+    border-top: 2px solid #4CAF50;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Save Status */
+.nt-save-status {
+    padding: 8px 12px;
+    border-radius: 4px;
+    margin: 10px 0;
+    font-weight: 500;
+}
+
+.nt-save-status.success {
+    background: rgba(76, 175, 80, 0.2);
+    color: #4CAF50;
+    border: 1px solid #4CAF50;
+}
+
+.nt-save-status.error {
+    background: rgba(244, 67, 54, 0.2);
+    color: #f44336;
+    border: 1px solid #f44336;
+}

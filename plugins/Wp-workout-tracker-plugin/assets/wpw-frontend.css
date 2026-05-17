@@ -1,0 +1,4 @@
+.wpw-library{ display:flex; flex-direction:column; gap:12px; max-width:900px }
+.wpw-program-card{ border:1px solid #ddd;padding:12px;background:#fff }
+.wpw-components{ margin-top:8px }
+.wpw-ex-list{ margin-left:12px }

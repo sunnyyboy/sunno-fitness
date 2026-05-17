@@ -1,0 +1,8 @@
+
+    .wc-dashboard{display:flex;gap:20px}
+    .wc-left{width:260px}
+    .wc-main{flex:1}
+    .wc-program-list .wc-ex-row{padding:8px;border:1px solid #eee;margin:6px 0}
+    .wc-history{width:100%;border-collapse:collapse}
+    .wc-history th,.wc-history td{border:1px solid #ddd;padding:6px}
+    

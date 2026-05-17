@@ -1,0 +1,8 @@
+.wpw-builder{max-width:1000px;background:#fff;padding:16px;border:1px solid #eee;border-radius:6px}
+.wpw-muscle-grid { display:flex; flex-wrap:wrap; gap:10px; }
+.wpw-muscle-card{ min-width:120px; margin:6px; }
+.wpw-colwrap{ display:flex; gap:16px; }
+.wpw-col{ flex:1; min-width:250px }
+.wpw-suggested .wpw-sugg-item{ padding:6px;border-bottom:1px solid #f1f1f1; cursor:pointer }
+.wpw-selected .wpw-sel-row{ padding:6px;border:1px solid #eee;margin-bottom:8px;background:#fafafa }
+.wpw-program-card{ border:1px solid #ddd;padding:12px;margin-bottom:12px }

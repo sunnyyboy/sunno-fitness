@@ -1,0 +1,138 @@
+
+    .coach-notifications {
+        background: #fff;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        max-width: 400px;
+        margin: 20px 0;
+    }
+    
+    .cn-header {
+        padding: 15px;
+        border-bottom: 1px solid #e0e0e0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: #f8f9fa;
+        border-radius: 8px 8px 0 0;
+    }
+    
+    .cn-header h3 {
+        margin: 0;
+        font-size: 16px;
+        color: #333;
+    }
+    
+    .cn-controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .cn-unread-badge {
+        background: #ff4757;
+        color: white;
+        border-radius: 12px;
+        padding: 2px 8px;
+        font-size: 12px;
+        font-weight: bold;
+    }
+    
+    .cn-btn {
+        background: none;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        padding: 4px 8px;
+        cursor: pointer;
+        font-size: 12px;
+    }
+    
+    .cn-btn:hover {
+        background: #f0f0f0;
+    }
+    
+    .cn-content {
+        max-height: 400px;
+        overflow-y: auto;
+    }
+    
+    .cn-notifications-list {
+        padding: 0;
+    }
+    
+    .cn-notification-item {
+        padding: 12px 15px;
+        border-bottom: 1px solid #f0f0f0;
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+    
+    .cn-notification-item:not(.read) {
+        background: #f8fdff;
+        border-left: 3px solid #007cba;
+    }
+    
+    .cn-notification-item:hover {
+        background: #f0f8ff;
+    }
+    
+    .cn-notification-item.read {
+        opacity: 0.7;
+    }
+    
+    .cn-notification-icon {
+        font-size: 18px;
+        margin-top: 2px;
+    }
+    
+    .cn-notification-content {
+        flex: 1;
+    }
+    
+    .cn-notification-title {
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 4px;
+    }
+    
+    .cn-notification-message {
+        color: #666;
+        font-size: 14px;
+        line-height: 1.4;
+        margin-bottom: 6px;
+    }
+    
+    .cn-notification-meta {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        color: #999;
+    }
+    
+    .cn-client {
+        font-weight: 500;
+    }
+    
+    .cn-empty, .cn-loading {
+        padding: 30px 20px;
+        text-align: center;
+        color: #999;
+    }
+    
+    .cn-footer {
+        padding: 10px 15px;
+        border-top: 1px solid #e0e0e0;
+        background: #f8f9fa;
+        border-radius: 0 0 8px 8px;
+    }
+    
+    .cn-last-update {
+        font-size: 11px;
+        color: #999;
+        text-align: center;
+    }
+    
